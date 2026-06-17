@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="A premium, interactive dashboard for fetching, reading, and filtering Google Cloud BigQuery Release Notes, with integrated X (Twitter) sharing functionality.">
+    <title>BigQuery Release Notes Hub & Tweet Drafter</title>
+    
+    <!-- Google Fonts: Inter & Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <!-- Background decorative blur glow circles -->
+    <div class="glow-bg">
+        <div class="glow-circle glow-circle-1"></div>
+        <div class="glow-circle glow-circle-2"></div>
+        <div class="glow-circle glow-circle-3"></div>
+    </div>
+
+    <div class="app-container">
+        <!-- HEADER -->
+        <header class="app-header">
+            <div class="header-logo">
+                <div class="logo-icon">
+                    <i data-lucide="database" class="icon-pulse"></i>
+                </div>
+                <div>
+                    <h1>BigQuery Pulse</h1>
+                    <p class="header-subtitle">Real-time BigQuery Release Notes & Social Curator</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <span class="last-updated-text" id="last-updated-time">Last updated: Loading...</span>
+                <button id="refresh-btn" class="btn btn-primary btn-icon" title="Refresh Release Notes">
+                    <i data-lucide="refresh-cw" id="refresh-icon"></i>
+                    <span>Refresh</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- DASHBOARD STATS -->
+        <section class="stats-grid" aria-label="Release note statistics">
+            <div class="stat-card" id="stat-total">
+                <div class="stat-icon-wrapper blue-glow">
+                    <i data-lucide="layers"></i>
+                </div>
+                <div class="stat-info">
+                    <span class="stat-label">Total Updates</span>
+                    <h2 class="stat-value">0</h2>
+                </div>
+            </div>
+            
+            <div class="stat-card" id="stat-features">
+                <div class="stat-icon-wrapper green-glow">
+                    <i data-lucide="sparkles"></i>
+                </div>
+                <div class="stat-info">
+                    <span class="stat-label">Features</span>
+                    <h2 class="stat-value">0</h2>
+                </div>
+            </div>
+
+            <div class="stat-card" id="stat-issues">
+                <div class="stat-icon-wrapper orange-glow">
+                    <i data-lucide="alert-triangle"></i>
+                </div>
+                <div class="stat-info">
+                    <span class="stat-label">Issues & Outages</span>
+                    <h2 class="stat-value">0</h2>
+                </div>
+            </div>
+
+            <div class="stat-card" id="stat-others">
+                <div class="stat-icon-wrapper purple-glow">
+                    <i data-lucide="shuffle"></i>
+                </div>
+                <div class="stat-info">
+                    <span class="stat-label">Changes & Other</span>
+                    <h2 class="stat-value">0</h2>
+                </div>
+            </div>
+        </section>
+
+        <!-- SEARCH AND FILTER PANEL -->
+        <section class="controls-panel" aria-label="Search and Filter Controls">
+            <div class="search-box">
+                <i data-lucide="search" class="search-icon"></i>
+                <input type="text" id="search-input" placeholder="Search update description or type..." aria-label="Search release notes">
+            </div>
+
+            <div class="filter-group">
+                <div class="filter-select-wrapper">
+                    <label for="type-filter" class="sr-only">Filter by type</label>
+                    <i data-lucide="filter" class="select-icon"></i>
+                    <select id="type-filter" class="filter-select">
+                        <option value="all">All Types</option>
+                        <option value="Feature">Features</option>
+                        <option value="Issue">Issues & Troubles</option>
+                        <option value="Changed">Changes</option>
+                        <option value="Deprecated">Deprecations</option>
+                        <option value="Resolved">Resolved</option>
+                    </select>
+                </div>
+
+                <div class="filter-select-wrapper">
+                    <label for="date-filter" class="sr-only">Filter by date</label>
+                    <i data-lucide="calendar" class="select-icon"></i>
+                    <select id="date-filter" class="filter-select">
+                        <option value="all">All Time</option>
+                        <option value="7">Last 7 Days</option>
+                        <option value="30">Last 30 Days</option>
+                        <option value="90">Last 90 Days</option>
+                    </select>
+                </div>
+            </div>
+        </section>
+
+        <!-- MAIN LAYOUT -->
+        <main class="main-layout">
+            <!-- TIMELINE / NOTES LIST -->
+            <section class="feed-section" aria-labelledby="feed-heading">
+                <h2 id="feed-heading" class="sr-only">Release Notes Feed</h2>
+                
+                <!-- Skeleton Loader -->
+                <div id="skeleton-loader" class="skeleton-wrapper">
+                    <div class="skeleton-date-header"></div>
+                    <div class="skeleton-card"></div>
+                    <div class="skeleton-card"></div>
+                    <div class="skeleton-date-header"></div>
+                    <div class="skeleton-card"></div>
+                </div>
+
+                <!-- Error Message Alert -->
+                <div id="error-message" class="error-alert hidden">
+                    <i data-lucide="alert-circle" class="error-icon"></i>
+                    <div class="error-content">
+                        <h3>Failed to load release notes</h3>
+                        <p id="error-text">Please check your network connection and try again.</p>
+                        <button id="retry-btn" class="btn btn-secondary btn-sm">Retry Fetch</button>
+                    </div>
+                </div>
+
+                <!-- Empty State -->
+                <div id="empty-state" class="empty-state hidden">
+                    <i data-lucide="clipboard-list" class="empty-icon"></i>
+                    <h3>No matching updates found</h3>
+                    <p>Try adjusting your keywords, type filter, or date range.</p>
+                </div>
+
+                <!-- Actual Feed Timeline -->
+                <div id="timeline-container" class="timeline"></div>
+            </section>
+
+            <!-- TWEET DRAFT SIDEBAR -->
+            <aside class="tweet-sidebar">
+                <div class="sidebar-card">
+                    <div class="sidebar-header">
+                        <div class="sidebar-title">
+                            <i data-lucide="twitter" class="twitter-icon"></i>
+                            <h2>Tweet Creator</h2>
+                        </div>
+                        <button id="clear-selection-btn" class="btn btn-text btn-sm hidden">Clear Selection</button>
+                    </div>
+
+                    <div class="sidebar-body">
+                        <!-- Instructions when empty -->
+                        <div id="tweet-empty-instructions" class="tweet-instructions">
+                            <div class="instructions-graphic">
+                                <i data-lucide="check-square" class="graphic-icon-check"></i>
+                                <div class="graphic-arrow"></div>
+                                <i data-lucide="twitter" class="graphic-icon-tweet"></i>
+                            </div>
+                            <h3>Draft Social Posts</h3>
+                            <p>Select one or more release notes using the checkbox on the cards to automatically compose a formatted tweet.</p>
+                        </div>
+
+                        <!-- Composer Panel -->
+                        <div id="tweet-composer" class="tweet-composer hidden">
+                            <div class="selected-badge-container">
+                                <span class="selected-count-badge">
+                                    <span id="selected-count-num">0</span> updates selected
+                                </span>
+                            </div>
+
+                            <div class="textarea-wrapper">
+                                <textarea id="tweet-textarea" placeholder="Draft your tweet here..." maxlength="1000" aria-label="Tweet drafting area"></textarea>
+                                <div class="textarea-footer">
+                                    <div class="char-counter" id="char-counter-wrapper">
+                                        <span id="char-count">0</span> / 280
+                                    </div>
+                                    <span class="warning-msg hidden" id="char-warning">Exceeds standard 280-char limit</span>
+                                </div>
+                            </div>
+
+                            <!-- Templates / Preset Options -->
+                            <div class="preset-selector">
+                                <label for="tweet-template-select">Formatting Style:</label>
+                                <select id="tweet-template-select" class="template-select">
+                                    <option value="bullet">Bullet Summary (Clean)</option>
+                                    <option value="excited">Excited Tech Announcement</option>
+                                    <option value="formal">Official GCP Style</option>
+                                </select>
+                            </div>
+
+                            <!-- Actions -->
+                            <div class="composer-actions">
+                                <button id="tweet-share-btn" class="btn btn-primary btn-full">
+                                    <i data-lucide="external-link"></i>
+                                    <span>Tweet on X / Twitter</span>
+                                </button>
+                                
+                                <div class="btn-group-half">
+                                    <button id="tweet-copy-btn" class="btn btn-secondary">
+                                        <i data-lucide="copy"></i>
+                                        <span>Copy Text</span>
+                                    </button>
+                                    <button id="tweet-preview-btn" class="btn btn-secondary">
+                                        <i data-lucide="eye"></i>
+                                        <span>Preview</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </main>
+
+        <!-- FOOTER -->
+        <footer class="app-footer">
+            <p>BigQuery Pulse &copy; 2026. Made with Google Cloud BigQuery Release Notes RSS Feed.</p>
+            <p class="footer-links">
+                <a href="https://docs.cloud.google.com/feeds/bigquery-release-notes.xml" target="_blank" rel="noopener noreferrer">Original RSS Feed</a>
+                &bull;
+                <a href="https://github.com/GoogleCloudPlatform" target="_blank" rel="noopener noreferrer">Google Cloud Platform</a>
+            </p>
+        </footer>
+    </div>
+
+    <!-- Preview Modal -->
+    <div id="preview-modal" class="modal-overlay hidden" aria-hidden="true" role="dialog">
+        <div class="modal-container">
+            <div class="modal-header">
+                <h3>Tweet Visual Preview</h3>
+                <button class="modal-close" id="close-modal-btn" aria-label="Close modal">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="mock-tweet-container">
+                    <div class="mock-tweet-header">
+                        <div class="mock-tweet-avatar"></div>
+                        <div class="mock-tweet-user-info">
+                            <span class="mock-tweet-display-name">Cloud Architect</span>
+                            <span class="mock-tweet-username">@cloud_architect &bull; Just now</span>
+                        </div>
+                    </div>
+                    <div class="mock-tweet-content" id="mock-tweet-text"></div>
+                    <div class="mock-tweet-actions">
+                        <span><i data-lucide="message-circle" class="mock-icon"></i> 0</span>
+                        <span><i data-lucide="repeat" class="mock-icon"></i> 0</span>
+                        <span><i data-lucide="heart" class="mock-icon"></i> 0</span>
+                        <span><i data-lucide="share" class="mock-icon"></i></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden">
+        <i data-lucide="check" class="toast-icon"></i>
+        <span id="toast-message">Copied to clipboard!</span>
+    </div>
+
+    <!-- Main JavaScript Logic -->
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
